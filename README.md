@@ -27,6 +27,35 @@ FastAPI의 웹 요청 처리부터 데이터 검증, MySQL 연동, ORM, 인증�
 
 단계는 추천 순서이며, `student` 및 `step_auth`의 실습 파일에는 직접 작성할 TODO가 있습니다. 주석에 TODO가 남아 있어도 일부는 이미 작성되어 있을 수 있으므로 실제 코드와 교안을 함께 확인하세요.
 
+## 인증 실습: Basic과 JWT
+
+### HTTP Basic 인증
+
+[`02_basic_auth/main.py`](step_auth/02_basic_auth/main.py)에서 `HTTPBasic`과 `Depends`로 요청의 아이디·비밀번호를 확인합니다. `/public`은 인증 없이 접근하고, `/users/me`는 인증에 성공하면 사용자 이름을 반환합니다. 인증 정보가 없거나 틀리면 401을 반환하며 `WWW-Authenticate: Basic`은 브라우저에 인증 방식을 알려줍니다. Basic 인증은 매 요청에 인증 정보를 보내므로 HTTPS가 필요합니다.
+
+### JWT 구조와 검증
+
+[`03_jwt_basics/main.py`](step_auth/03_jwt_basics/main.py)에서 토큰의 `header`, `payload`, `signature`를 살펴보고 정상·만료·위조 토큰을 검증합니다. Payload에는 사용자와 권한 같은 정보를 담지만, 서명된 JWT의 내용은 누구나 읽을 수 있으므로 비밀번호 같은 민감한 정보를 넣지 않습니다. Payload를 바꾸면 서명이 일치하지 않아 검증에 실패합니다. 만료 예외는 `InvalidTokenError`의 하위 예외이므로 먼저 처리합니다.
+
+Postman에서 확인할 때는 프로젝트 루트 기준으로 다음 명령을 실행합니다. 가상환경에 [`step_auth/requirements.txt`](step_auth/requirements.txt)의 패키지를 설치해야 합니다.
+
+```powershell
+cd step_auth/03_jwt_basics
+python -m uvicorn postman_server:app --reload
+```
+
+Postman에서 `GET`을 선택하고 주소를 URL 칸에 입력합니다. 요청 본문은 `none`으로 두며, `token`과 `forged`는 각 응답에서 복사한 값으로 바꿉니다.
+
+| 순서 | 요청 | 확인할 결과 |
+| --- | --- | --- |
+| 1 | `http://127.0.0.1:8000/token?sub=alice&role=user` | 토큰 발급. 기본 유효시간은 60초입니다. |
+| 2 | `http://127.0.0.1:8000/split?token=토큰` | `header`, `payload`, `signature` 확인 |
+| 3 | `http://127.0.0.1:8000/check?token=토큰` | 만료 전 정상 토큰은 `valid` |
+| 4 | `http://127.0.0.1:8000/token?sub=alice&role=user&seconds=-1` | 발급된 토큰을 `/check?token=토큰`으로 검사하면 `expired` |
+| 5 | `http://127.0.0.1:8000/tamper?token=토큰&role=admin` | 응답의 `forged`를 `/check?token=위조토큰`으로 검사하면 `invalid` |
+
+`{{token}}`과 `{{forged}}`는 Postman 변수를 설정했을 때 사용하는 표기입니다. 서버 실행 후 `http://127.0.0.1:8000/docs`에서도 API를 확인할 수 있습니다.
+
 ## 폴더 구조
 
 ```text
