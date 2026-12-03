@@ -1,6 +1,16 @@
-# AIservice-fastapi_basic
+# 3-2 FastAPI 요청·응답
 
 FastAPI의 웹 요청 처리부터 데이터 검증, MySQL 연동, ORM, 인증과 동시성까지 단계별로 학습하는 실습 저장소입니다. 예제 코드를 읽고 TODO를 완성한 뒤 API 문서, 브라우저, 테스트와 데이터베이스에서 결과를 확인합니다.
+
+## 요청 본문이 응답으로 돌아오기까지
+
+[상품 등록 예제](step_pydantic/main.py)에서 `POST /items/`는 요청을 Pydantic의 `Item`으로 읽고 메모리 목록에 추가한 뒤 JSON을 반환합니다. 아래는 코드에서 확인할 수 있는 요청과 예상 응답입니다.
+
+| 요청 본문 | 예상 응답 |
+|---|---|
+| `{"name":"펜","price":1200}` | `{"item":{"name":"펜","price":1200.0,"is_offer":null}}` |
+
+`price`에 숫자로 변환할 수 없는 문자열을 넣으면 요청 검증 단계에서 422 응답을 받습니다. 아래 단계표에는 수업 예제와 학생용 TODO가 함께 있습니다. DB에 저장한 결과까지 확인하려면 다음 단계인 메모 앱을 참고하세요.
 
 ## 학습 단계와 결과
 
@@ -65,3 +75,7 @@ AIservice-fastapi_basic/
 - [파이썬 쓰레드 수업 교안](step_thread/파이썬_쓰레드_수업교안.md): 동시성 예제, FastAPI 연결 및 주문 과제
 
 이 저장소는 학습용입니다. 예제의 DB 접속 정보와 인증 키를 실제 서비스에 그대로 사용하지 마세요.
+
+---
+
+[← 3-1 TCP 소켓](https://github.com/wjsworud1025/network_programming) · [전체 학습 경로](https://github.com/wjsworud1025/wjsworud1025#학습-경로) · [다음 → 3-3 인증·저장을 갖춘 메모 앱](https://github.com/wjsworud1025/fastapi_memo)
