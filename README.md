@@ -1,102 +1,67 @@
-﻿# FastAPI + MySQL 회원 관리 실습
+# AIservice-fastapi_basic
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
-![PyMySQL](https://img.shields.io/badge/DB-PyMySQL-blue)
+FastAPI의 웹 요청 처리부터 데이터 검증, MySQL 연동, ORM, 인증과 동시성까지 단계별로 학습하는 실습 저장소입니다. 예제 코드를 읽고 TODO를 완성한 뒤 API 문서, 브라우저, 테스트와 데이터베이스에서 결과를 확인합니다.
 
-FastAPI와 MySQL을 연결해 **회원가입 → 목록·상세 조회 → 비밀번호 변경 → 회원 탈퇴**를 구현하는 실습입니다. SQLAlchemy 대신 PyMySQL로 SQL을 직접 작성하고, 같은 기능을 JSON API와 HTML 화면에서 사용합니다.
+## 학습 단계와 결과
 
-📘 [수업 교안](회원관리_MySQL_수업교안.md) · 🧪 [회원 관리 v1](student/v1) · 📂 [회원 관리 v2](student/v2) · 📦 [상품 재고 관리 과제](student/pr)
+| 순서 | 폴더 | 학습 과정 | 확인할 결과 |
+| --- | --- | --- | --- |
+| 1 | [`step_start`](step_start) | FastAPI 앱과 라우트, Jinja2 템플릿을 살펴봅니다. | `/`에서 HTML, `/about`에서 JSON, `/docs`에서 API 문서를 확인합니다. |
+| 2 | [`step_routing`](step_routing) | 경로·쿼리 매개변수와 HTTP 메서드 예제를 읽고 직접 작성합니다. | 요청 주소와 메서드에 따른 응답을 확인합니다. 코드가 주석 처리된 실습 자료입니다. |
+| 3 | [`step_pydantic`](step_pydantic) | Pydantic 모델과 요청 본문 검증을 학습하고 [실무 과제](step_pydantic/Pydantic_실무과제_학생용.md)를 풉니다. | 상품 요청의 JSON 응답과 잘못된 입력에 대한 검증 결과를 확인합니다. |
+| 4 | [`step_user_mysql`](step_user_mysql) | PyMySQL, SQL, bcrypt, HTML과 JSON API를 이용해 회원 관리를 학습합니다. v1과 분리된 v2 구조를 비교합니다. | 가입·목록·상세·비밀번호 변경·탈퇴를 브라우저와 [Postman 컬렉션](step_user_mysql/postman/회원관리_API.postman_collection.json), MySQL에서 확인합니다. |
+| 5 | [`product_v1/product_v1`](product_v1/product_v1) | 회원 관리 패턴을 상품 재고 관리에 적용합니다. 학생용과 강사용 코드를 비교합니다. | 상품 등록과 조회, 가격·재고 변경을 확인합니다. |
+| 6 | [`step_orm_basic`](step_orm_basic) | SQLAlchemy 모델과 테이블 생성, `Depends`, 세션, 조회, 상품 실습을 순서대로 진행합니다. | 생성된 테이블과 조회 결과를 MySQL에서 확인합니다. |
+| 7 | [`step_auth`](step_auth) | 인코딩과 해시, Basic 인증, JWT, 세션을 익히고 메모 API를 완성합니다. | 각 단계의 테스트와 인증 성공·실패 응답을 확인합니다. |
+| 8 | [`step_thread`](step_thread) | 쓰레드, 경쟁 상태와 Lock, GIL, 스레드 풀, Queue, FastAPI를 실습합니다. | 실행 결과를 비교하고 한정 수량 주문 과제를 확인합니다. |
 
----
+단계는 추천 순서이며, `student` 및 `step_auth`의 실습 파일에는 직접 작성할 TODO가 있습니다. 주석에 TODO가 남아 있어도 일부는 이미 작성되어 있을 수 있으므로 실제 코드와 교안을 함께 확인하세요.
 
-## 무엇을 배우나요?
-
-| 주제 | 학습 내용 | 확인 방법 |
-| --- | --- | --- |
-| MySQL 연결 | PyMySQL 연결, `DictCursor`, SQL 실행과 `commit()` | Workbench에서 테이블과 데이터 조회 |
-| 안전한 입력 | Pydantic 검증, 휴대폰 정규표현식, SQL `%s` 바인딩 | 잘못된 입력과 중복 가입 요청 |
-| 비밀번호 처리 | bcrypt 해시 저장과 본인 확인 | DB에서 해시 확인, 비밀번호 변경·탈퇴 요청 |
-| API와 화면 | JSON API, Jinja2 템플릿, 폼과 리다이렉트 | Postman과 브라우저에서 같은 기능 사용 |
-| 구조 분리 | DB 연결, CRUD, 업무 로직, 라우터의 역할 분리 | v1 단일 파일과 v2 폴더 구조 비교 |
-
----
-
-## 실습 순서
-
-| 단계 | 할 일 | 핵심 개념 |
-| :---: | --- | --- |
-| 1 | MySQL과 `user` 테이블 준비 | `UNIQUE`, `utf8mb4`, 생성·수정 시각 |
-| 2 | v1에서 회원 관리 기능 작성 | 연결·SQL·검증·bcrypt·API·HTML |
-| 3 | Postman과 브라우저로 요청하고 DB 확인 | 상태 코드와 데이터 변화 |
-| 4 | v1 코드를 v2 폴더 구조로 분리 | `Depends`, 라우터, 책임 분리 |
-| 5 | 상품 재고 관리 과제에 배운 내용 적용 | 상품 등록·조회·가격·재고 관리 |
-
-`student/v1`에는 작성된 회원 관리 코드가 있으며, 주석의 STEP과 교안을 따라 각 부분을 비교할 수 있습니다. `student/v2`와 `student/pr`에는 아직 채워야 할 TODO가 있습니다. TODO 주석이 남아 있다는 것만으로 해당 부분이 미완성이라는 뜻은 아니므로 실제 코드를 함께 확인하세요.
-
-## 저장소 구조
+## 폴더 구조
 
 ```text
-step_user_mysql/
-├─ README.md
-├─ 회원관리_MySQL_수업교안.md          # 개념, 단계별 코드, 테스트와 과제
-├─ sql/schema.sql                      # DB·회원 테이블 생성 및 확인 SQL
-├─ postman/                            # 회원 관리 API 컬렉션
-└─ student/
-   ├─ v1/                              # 단일 파일 회원 관리 + HTML 템플릿
-   ├─ v2/                              # app/과 라우터로 분리하는 회원 관리 실습
-   └─ pr/                              # 상품 재고 관리 응용 과제
+AIservice-fastapi_basic/
+├── requirements.txt             # 공통 패키지
+├── step_start/                 # 첫 FastAPI 앱과 HTML
+├── step_routing/               # 라우팅 예제
+├── step_pydantic/              # 요청 검증과 과제
+├── step_user_mysql/            # 회원 관리, SQL, Postman, 수업 교안
+├── product_v1/product_v1/      # 상품 재고 관리 학생용·강사용 자료
+├── step_orm_basic/             # SQLAlchemy 단계별 실습
+├── step_auth/                  # 인증·세션 실습과 테스트
+└── step_thread/                # 쓰레드 학생용·강사용 자료
 ```
 
----
+## 시작하기
 
-## 빠른 시작
-
-1. **MySQL을 준비합니다.** MySQL 서버를 실행하고 Workbench에서 접속을 확인한 뒤 [`sql/schema.sql`](sql/schema.sql)을 실행합니다. DB와 테이블 생성에 필요한 권한이 있어야 합니다.
-
-2. **v1 폴더에서 패키지를 설치합니다.** 아래 명령은 Windows PowerShell 기준입니다.
+1. 저장소를 내려받고 루트에서 가상환경과 공통 패키지를 준비합니다. 아래 명령은 Windows PowerShell 기준입니다.
 
    ```powershell
-   cd student/v1
+   git clone https://github.com/wjsworud1025/AIservice-fastapi_basic.git
+   cd AIservice-fastapi_basic
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
 
-3. **DB 접속 정보를 확인합니다.** [`student/v1/main.py`](student/v1/main.py)의 `DB_CONFIG`를 자신의 MySQL 환경에 맞게 설정합니다. 코드에 작성된 비밀번호를 다른 사람과 공유하지 않도록 주의하세요.
-
-4. **서버를 실행합니다.** `student/v1` 폴더에서 실행해야 템플릿 경로가 맞습니다.
+2. 첫 예제를 실행합니다. 템플릿을 사용하는 예제는 해당 `main.py` 폴더에서 실행해야 합니다.
 
    ```powershell
+   cd step_start
    uvicorn main:app --reload
    ```
 
-5. **결과를 확인합니다.** 브라우저에서 `http://127.0.0.1:8000/`을 열고, API 문서는 `http://127.0.0.1:8000/docs`에서 확인합니다. Postman에서는 [`회원관리_API.postman_collection.json`](postman/회원관리_API.postman_collection.json)을 가져올 수 있습니다.
+3. 브라우저에서 `http://127.0.0.1:8000/`, `http://127.0.0.1:8000/about`, `http://127.0.0.1:8000/docs`를 확인하고 `Ctrl+C`로 서버를 종료합니다.
 
-v2와 상품 과제도 각 폴더의 `requirements.txt`를 사용하며, 필요한 TODO를 완성한 뒤 해당 폴더에서 서버를 실행합니다. 단계별 코드와 오류 해결은 [수업 교안](회원관리_MySQL_수업교안.md)을 참고하세요.
+4. 다른 실습은 해당 폴더의 교안과 `requirements.txt`를 확인합니다. 인증 실습은 `step_auth/requirements.txt`의 추가 패키지가 필요하며, 각 단계 폴더에서 TODO를 작성한 후 `pytest -v`로 확인할 수 있습니다.
 
----
+5. MySQL 실습은 MySQL 서버와 DB 생성 권한이 필요합니다. [`schema.sql`](step_user_mysql/sql/schema.sql) 또는 [`setup.sql`](step_orm_basic/sql/setup.sql)과 각 코드의 접속 설정을 자신의 환경에 맞게 확인하세요.
 
-## 회원 관리 API
+## 수업 자료
 
-| 기능 | JSON API | HTML 화면 |
-| --- | --- | --- |
-| 회원가입 | `POST /api/users` | `GET /signup` → `POST /signup` |
-| 목록 조회 | `GET /api/users` | `GET /` |
-| 상세 조회 | `GET /api/users/{user_id}` | `GET /users/{user_id}` |
-| 비밀번호 변경 | `PUT /api/users/{user_id}/password` | `POST /users/{user_id}/password` |
-| 회원 탈퇴 | `DELETE /api/users/{user_id}` | `POST /users/{user_id}/delete` |
+- [회원 관리 MySQL 수업 교안](step_user_mysql/회원관리_MySQL_수업교안.md): DB 준비, 회원 API와 화면, v1·v2 구조 및 테스트
+- [상품 재고 관리 수업 가이드](product_v1/product_v1/재고관리_v1_수업가이드.md): 상품 과제와 기능별 진행 순서
+- [인증과 세션 실습 가이드](step_auth/인증과세션_실습가이드.md): 인증 단계, 테스트 및 메모 API 과제
+- [파이썬 쓰레드 수업 교안](step_thread/파이썬_쓰레드_수업교안.md): 동시성 예제, FastAPI 연결 및 주문 과제
 
-HTML 폼은 GET과 POST를 사용하므로 화면의 변경·삭제 요청은 별도의 POST 주소로 처리합니다. 휴대폰 번호는 `010-1234-5678` 형식이며, 비밀번호는 8~20자로 입력합니다. 중복 번호, 잘못된 입력, 본인 확인 실패도 함께 테스트해 보세요.
-
-## MySQL에서 확인하기
-
-```sql
-USE fastapi_db;
-DESC user;
-SELECT id, name, phone, created_at, updated_at FROM user;
-SELECT id, password, updated_at FROM user WHERE id = 1;
-```
-
-가입 후에는 새 행과 비밀번호 해시를, 변경 후에는 해시와 `updated_at`의 변화를 확인합니다. 탈퇴 후에는 해당 행이 삭제되었는지 조회합니다.
+이 저장소는 학습용입니다. 예제의 DB 접속 정보와 인증 키를 실제 서비스에 그대로 사용하지 마세요.
