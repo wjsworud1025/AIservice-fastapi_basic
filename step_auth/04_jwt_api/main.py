@@ -18,7 +18,7 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 
 SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-only-secret-key-change-me-0123456789")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 3
 
 app = FastAPI(title="인증 04 - JWT")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")   # Authorization: Bearer <토큰> 을 꺼내 줌
@@ -40,7 +40,9 @@ USERS_DB = {
 
 def create_access_token(data: dict, expires_delta: timedelta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)) -> str:
     # TODO 1: data 복사 → "exp" = 지금(UTC) + expires_delta → jwt.encode(…, SECRET_KEY, algorithm=ALGORITHM)
-    pass
+    payload = data.copy()
+    payload["exp"]=datetime.now(timezone.utc) + expires_delta
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def credentials_error(detail: str) -> HTTPException:
@@ -55,29 +57,49 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     #      InvalidTokenError     → raise credentials_error("Invalid token")
     #   ② user = USERS_DB.get(payload.get("sub"))  → None이면 credentials_error("User not found")
     #   ③ user 반환
-    pass
-
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except ExpiredSignatureError:
+        raise credentials_error("Token has expired")
+    except InvalidTokenError:
+        raise credentials_error("Invalid token")
+    user = USERS_DB.get(payload.get("sub"))
+    if user is None:
+        raise credentials_error("User not found")
+    return user
 
 def require_admin(user: dict = Depends(get_current_user)) -> dict:
     # TODO 3: user["role"]이 "admin"이 아니면 HTTPException(403, "Admin only") → 아니면 user 반환
     #   ※ 401 = 누구인지 모름 / 403 = 누구인지 알지만 권한 없음
-    pass
-
+    #   의존성 체이닝
+    if user["role"] != "admin":
+        raise HTTPException(403, "Admin only")
+    return user
 
 # TODO 4: POST /token  (매개변수: form: OAuth2PasswordRequestForm = Depends())
 #   ① user = USERS_DB.get(form.username)
 #   ② user가 없거나 verify_password 실패 → raise credentials_error("Incorrect username or password")
 #   ③ token = create_access_token({"sub": user["username"], "role": user["role"]})
 #   ④ return {"access_token": token, "token_type": "bearer"}
+@app.post("/token")
+def login(form: OAuth2PasswordRequestForm = Depends()):
+    user = USERS_DB.get(form.username)
+    if user is None or not verify_password(form.password, user["hashed_password"]):
+        raise credentials_error("Incorrect username or password")
+    token = create_access_token({"sub": user["username"], "role": user["role"]})
+    return {"access_token": token, "token_type": "bearer"}
 
 
 # TODO 5: GET /me → {"username": …, "role": …}   (Depends(get_current_user))
 #   ※ hashed_password는 응답에 넣지 않기 (채점 항목!)
-
+@app.get("/me")
+def read_me(user:dict = Depends(get_current_user)):
+    return {"username":user["username"], "role":user["role"]}
 
 # TODO 6: GET /admin → {"message": f"Welcome, {user['username']}"}   (Depends(require_admin))
-
-
+@app.get("/admin")
+def admin_only(user:dict = Depends(require_admin)):
+    return {"message": f"Welcome, {user['username']}"}
 # ---------------------------------------------------------------------
 # 🤔 생각해 보기
 #   1) Basic 인증(02)과 비교해 매 요청에 무엇이 오가는가? 왜 더 안전한가?

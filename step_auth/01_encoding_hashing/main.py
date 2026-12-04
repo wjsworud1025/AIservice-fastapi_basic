@@ -13,46 +13,37 @@
 import base64
 import hashlib
 import secrets
-
 import bcrypt
-
 
 def b64_encode(text: str) -> str:
     # TODO 1: 문자열 → bytes(.encode("utf-8")) → base64.b64encode → 다시 문자열(.decode("ascii"))
-    pass
-
+    return base64.b64decode(text.encode("utf-8")).decode("ascii")
 
 def b64_decode(data: str) -> str:
     # TODO 2: base64.b64decode(data) 결과(bytes)를 .decode("utf-8")
-    pass
-
+    return base64.b64decode(data).decode("utf-8")
 
 def basic_auth_header(username: str, password: str) -> str:
     # TODO 3: "Basic " + b64_encode("아이디:비밀번호")
     #   예) basic_auth_header("alice", "password") → "Basic YWxpY2U6cGFzc3dvcmQ="
-    pass
-
+    return "Basic " + b64_encode(f"{username}:{password}")
 
 def sha256_hex(text: str) -> str:
     # TODO 4: hashlib.sha256(bytes).hexdigest()  → 64자리 16진수 문자열
-    pass
-
+    hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 def hash_password(plain: str) -> str:
     # TODO 5-1: bcrypt.hashpw(bytes, bcrypt.gensalt()) → .decode("utf-8")
-    pass
-
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 def verify_password(plain: str, hashed: str) -> bool:
     # TODO 5-2: bcrypt.checkpw(평문 bytes, 해시 bytes)
-    pass
-
+    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
 
 def safe_equals(a: str, b: str) -> bool:
     # TODO 6: secrets.compare_digest(a bytes, b bytes)
     #   == 대신 쓰는 이유: 앞 글자부터 비교하다 바로 멈추지 않아 응답 시간으로 추측할 수 없음
-    pass
-
+    secrets.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
 
 if __name__ == "__main__":
     header = basic_auth_header("alice", "password")
