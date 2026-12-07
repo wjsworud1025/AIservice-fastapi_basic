@@ -1,5 +1,5 @@
 # =====================================================================
-#  [인증 04] JWT 로그인 API — OAuth2 Bearer 표준 방식  
+#  [인증 04] JWT 로그인 API — OAuth2 Bearer 표준 방식
 # =====================================================================
 #  📌 사용자 : alice / password (user) · admin / admin1234 (admin)
 #  📚 TODO 1 → 6 순서로 작성
@@ -23,11 +23,12 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 3
 app = FastAPI(title="인증 04 - JWT")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")   # Authorization: Bearer <토큰> 을 꺼내 줌
 
-
+#비밀번호 해시함수
 def hash_password(plain: str) -> str:
     return bcrypt.hashpw(plain.encode(), bcrypt.gensalt()).decode()
 
 
+#비밀번호 확인
 def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(plain.encode(), hashed.encode())
 
@@ -37,7 +38,7 @@ USERS_DB = {
     "admin": {"username": "admin", "hashed_password": hash_password("admin1234"), "role": "admin"},
 }
 
-
+#토큰만들기
 def create_access_token(data: dict, expires_delta: timedelta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)) -> str:
     # TODO 1: data 복사 → "exp" = 지금(UTC) + expires_delta → jwt.encode(…, SECRET_KEY, algorithm=ALGORITHM)
     payload = data.copy()
@@ -76,6 +77,7 @@ def require_admin(user: dict = Depends(get_current_user)) -> dict:
         raise HTTPException(403, "Admin only")
     return user
 
+@app.post("/token")
 # TODO 4: POST /token  (매개변수: form: OAuth2PasswordRequestForm = Depends())
 #   ① user = USERS_DB.get(form.username)
 #   ② user가 없거나 verify_password 실패 → raise credentials_error("Incorrect username or password")

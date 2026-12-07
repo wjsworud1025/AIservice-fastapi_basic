@@ -20,8 +20,8 @@ from pydantic import BaseModel
 
 SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-only-secret-key-change-me-0123456789")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE = timedelta(minutes=15)     # 짧게: 탈취돼도 피해 시간이 짧음
-REFRESH_TOKEN_EXPIRE = timedelta(days=7)        # 길게: 그동안 다시 로그인할 필요 없음
+ACCESS_TOKEN_EXPIRE = timedelta(minutes=2)     # 짧게: 탈취돼도 피해 시간이 짧음
+REFRESH_TOKEN_EXPIRE = timedelta(minutes=5)        # 길게: 그동안 다시 로그인할 필요 없음
 
 app = FastAPI(title="인증 07 - Refresh Token")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
@@ -40,7 +40,6 @@ USERS_DB = {
 #   family : 같은 로그인에서 회전으로 이어진 토큰 묶음 (기기 하나)
 #   reason : None / "rotated"(사용 후 교체됨) / "logout" / "reuse"(재사용 감지로 폐기)
 REFRESH_STORE: dict[str, dict] = {}
-
 
 class RefreshIn(BaseModel):
     refresh_token: str
@@ -93,7 +92,7 @@ def decode_token(token: str, expected_type: str) -> dict:
     #   ② payload.get("type") != expected_type → "Invalid token type"
     #   ③ payload 반환
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=ALGORITHM)
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     except ExpiredSignatureError:
         detail = (
             "Token has expired"
@@ -109,7 +108,7 @@ def decode_token(token: str, expected_type: str) -> dict:
     return payload
 
 
-
+# 같은 로그인(family)의 토큰을 폐기
 def revoke_family(family: str, reason: str) -> None:
     # TODO 5: REFRESH_STORE의 모든 기록 중 family가 같고 아직 revoked가 아닌 것을
     #         revoked=True, reason=reason 으로 바꾸기
